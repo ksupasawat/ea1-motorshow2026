@@ -214,8 +214,8 @@ body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);min
             <input type="checkbox" id="fgift">
             <div class="check-box" id="giftBox"></div>
             <div>
-              <div class="check-label" id="giftTxt">ยังไม่ได้รับของชำร่วย</div>
-              <div class="check-sub">คลิกเพื่อบันทึกว่าลูกค้ารับของชำร่วยแล้ว</div>
+              <div class="check-label" id="giftTxt">รับของชำร่วย</div>
+              <div class="check-sub">ติ๊กเมื่อลูกค้ารับของชำร่วยแล้ว</div>
             </div>
           </label>
         </div>
@@ -361,7 +361,8 @@ document.getElementById('f').addEventListener('submit',async function(e){
     model:document.getElementById('fmd').value,
     dealer:document.getElementById('fdl').value,
     sc:document.getElementById('fsc').value,
-    gift:document.getElementById('fgift').checked};
+    gift:document.getElementById('fgift').checked,
+    testdrive:document.getElementById('ftd').checked};
   await commitSave(rec);
 });
 
@@ -374,8 +375,11 @@ function doReset(){
   document.querySelectorAll('.field').forEach(f=>f.classList.remove('has-error','is-valid'));
   document.getElementById('fgift').checked=false;
   document.getElementById('giftLabel').classList.remove('checked');
-  document.getElementById('giftTxt').textContent='ยังไม่ได้รับของชำร่วย';
+  document.getElementById('giftTxt').textContent='รับของชำร่วย';
   document.getElementById('giftBox').innerHTML='';
+  document.getElementById('ftd').checked=false;
+  document.getElementById('tdLabel').classList.remove('checked');
+  document.getElementById('tdTxt').textContent='เข้าร่วมกิจกรรม Test Drive';
 }
 
 let _failCount=0;
@@ -418,8 +422,22 @@ function toggleGift() {
     box.innerHTML = '';
   } else {
     lbl.classList.remove('checked');
-    txt.textContent = 'ยังไม่ได้รับของชำร่วย';
+    txt.textContent = 'รับของชำร่วย';
     box.innerHTML = '';
+  }
+}
+
+function toggleTD() {
+  const cb = document.getElementById('ftd');
+  cb.checked = !cb.checked;
+  const lbl = document.getElementById('tdLabel');
+  const txt = document.getElementById('tdTxt');
+  if (cb.checked) {
+    lbl.classList.add('checked');
+    txt.textContent = '✓ เข้าร่วม Test Drive แล้ว';
+  } else {
+    lbl.classList.remove('checked');
+    txt.textContent = 'เข้าร่วมกิจกรรม Test Drive';
   }
 }
 </script>
