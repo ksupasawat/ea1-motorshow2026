@@ -223,15 +223,11 @@
     <button class="btn-ref" onclick="refresh()">↻ โหลดใหม่</button>
   </div>
   <div class="cc">
-    <div class="cc-title"><span>ยอดจองวันนี้ ราย Series</span><span class="cc-sub" id="t0lbl_today"></span></div>
-    <div class="cw"><canvas id="c0_today"></canvas></div>
-  </div>
-  <div class="cc">
-    <div class="cc-title"><span>ยอดจองสะสม ราย Series</span><span class="cc-sub" id="t0lbl"></span></div>
+    <div class="cc-title"><span>ยอดจองราย Series</span><span class="cc-sub" id="t0lbl"></span></div>
     <div class="cw"><canvas id="c0"></canvas></div>
   </div>
   <div class="cc">
-    <div class="cc-title"><span>สัดส่วนยอดจองสะสม ราย Series</span><span class="cc-sub" id="t0lbl_pie"></span></div>
+    <div class="cc-title"><span>สัดส่วนยอดจอง ราย Series</span><span class="cc-sub" id="t0lbl_pie"></span></div>
     <div style="position:relative;height:320px;display:flex;align-items:center;justify-content:center">
       <canvas id="c0_pie" style="max-height:320px"></canvas>
     </div>
@@ -274,7 +270,7 @@
 <script>
 Chart.register(ChartDataLabels);
 const GAS_URL = 'https://script.google.com/macros/s/AKfycby5FHj8sF0byD024jAAuQ9dDgnWcBiQYAx7cNr-LEB6guYvrVZlB5icWWFX5fAceGoj/exec';
-let allData=[],SERIES=["AVATR 07", "AVATR 11", "AVATR E11"],ch0=null,ch0_today=null;
+let allData=[],SERIES=["AVATR 07", "AVATR 11", "AVATR E11"],ch0=null;
 const COLORS=['#2196F3','#FF5722','#9C27B0','#FF9800','#00BCD4','#E91E63','#4CAF50','#795548'];
 
 function getURL(){return GAS_URL;}
@@ -304,8 +300,8 @@ function toISO(dd){
   if(dateOnly.includes('/')){
     const parts=dateOnly.split('/');
     if(parts.length===3){
-      if(parts[2].length===4){const[d,m,y]=parts;return `${y}-${m.padStart(2,'0')}-${d.padStart(2,'0')}`;}
-      const[m,d,y]=parts;return `${y}-${m.padStart(2,'0')}-${d.padStart(2,'0')}`;
+      // GAS ส่ง mm/dd/yyyy (US format) — treat first part as month
+      const[m,d,y]=parts;return `${y.padStart(4,'0')}-${m.padStart(2,'0')}-${d.padStart(2,'0')}`;
     }
   }
   return dateOnly;
@@ -425,35 +421,7 @@ function r0(){
   const from=parseInputDate(document.getElementById('t0f').value),to=parseInputDate(document.getElementById('t0t').value);
   const data=filterData(allData,from,to,'');
 
-  // ── กราฟที่ 1: ยอดวันนี้ราย Series ──
-  const today=nowD();
-  const _todayStr=toISO(today);
-  const todayData=data.filter(b=>toISO(b.date?b.date.split(' ')[0]:b.date)===_todayStr);
-  const todayCounts=SERIES.map(s=>todayData.filter(b=>b.series===s).length);
-  const todayTotal=todayCounts.reduce((a,b)=>a+b,0);
-  document.getElementById('t0lbl_today').textContent='วันที่ '+dispDate(today)+' รวม '+todayTotal+' คัน';
-  const todayDatasets=SERIES.map((s,i)=>({
-    label:s,
-    data:[todayCounts[i]],
-    backgroundColor:COLORS[i%COLORS.length]+'dd',
-    borderColor:COLORS[i%COLORS.length],
-    borderWidth:2,borderRadius:6
-  })).filter(d=>d.data[0]>0);
-  const cwToday=document.getElementById('c0_today')?document.getElementById('c0_today').parentElement:null;
-  if(cwToday){
-    if(todayDatasets.length){
-      if(!cwToday.querySelector('canvas')){cwToday.innerHTML='<canvas id="c0_today"></canvas>';}
-      const todayModelMap={};
-    SERIES.forEach(s=>{todayModelMap[s]={};});
-    todayData.forEach(b=>{const m=b.model||'—';todayModelMap[b.series][m]=(todayModelMap[b.series][m]||0)+1;});
-    ch0_today=makeBarChart('c0_today',['วันนี้ ('+dispDate(today)+')'],todayDatasets,ch0_today,todayModelMap);
-    } else {
-      if(ch0_today){ch0_today.destroy();ch0_today=null;}
-      cwToday.innerHTML='<div class="no-data">ยังไม่มีข้อมูลวันนี้</div>';
-    }
-  }
-
-  // ── กราฟที่ 2: ยอดสะสมราย Series ──
+  // ── กราฟยอดจองราย Series ──
   const accumMap={};
   SERIES.forEach(s=>{accumMap[s]=data.filter(b=>b.series===s).length;});
   const accumTotal=data.length;
