@@ -320,6 +320,8 @@ function filterData(data,fromISO,toISO2,series){
 function renderKPI(){
   document.getElementById('k0').textContent=allData.length;
   const _todayISO=toISO(nowD());
+  const _todaySample=allData.slice(0,3).map(b=>({raw:b.date,iso:toISO(b.date?b.date.split(' ')[0]:b.date)}));
+  console.log('DEBUG AVATR todayISO:',_todayISO,'samples:',_todaySample);
   document.getElementById('k1').textContent=allData.filter(b=>toISO(b.date?b.date.split(' ')[0]:b.date)===_todayISO).length;
   const dm={};allData.forEach(b=>{dm[b.dealer]=(dm[b.dealer]||0)+1;});
   const ds=Object.entries(dm).sort((a,b)=>b[1]-a[1]);
