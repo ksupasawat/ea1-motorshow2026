@@ -320,8 +320,14 @@ function filterData(data,fromISO,toISO2,series){
 function renderKPI(){
   document.getElementById('k0').textContent=allData.length;
   const _todayISO=toISO(nowD());
-  const _todaySample=allData.slice(0,3).map(b=>({raw:b.date,iso:toISO(b.date?b.date.split(' ')[0]:b.date)}));
-  console.log('DEBUG AVATR todayISO:',_todayISO,'samples:',_todaySample);
+  // Debug: show raw dates and what toISO produces, especially for today's bookings
+  const _allISO=allData.map(b=>toISO(b.date?b.date.split(' ')[0]:b.date));
+  const _todayCount=_allISO.filter(d=>d===_todayISO).length;
+  const _last5=allData.slice(-5).map(b=>({raw:b.date,iso:toISO(b.date?b.date.split(' ')[0]:b.date)}));
+  const _first3=allData.slice(0,3).map(b=>({raw:b.date,iso:toISO(b.date?b.date.split(' ')[0]:b.date)}));
+  console.log('DEBUG AVATR todayISO:',_todayISO,'totalRecords:',allData.length,'todayCount:',_todayCount);
+  console.log('DEBUG first3:',JSON.stringify(_first3));
+  console.log('DEBUG last5:',JSON.stringify(_last5));
   document.getElementById('k1').textContent=allData.filter(b=>toISO(b.date?b.date.split(' ')[0]:b.date)===_todayISO).length;
   const dm={};allData.forEach(b=>{dm[b.dealer]=(dm[b.dealer]||0)+1;});
   const ds=Object.entries(dm).sort((a,b)=>b[1]-a[1]);
