@@ -217,7 +217,7 @@
 <div class="tc on" id="t0">
   <div class="fr">
     <span class="fl">ช่วงวันที่:</span>
-    <input type="date" id="t0f" onchange="r0()"><span style="color:var(--text-muted)">ถึง</span><input type="date" id="t0t" onchange="r0()">
+    <input type="text" id="t0f" placeholder="dd/mm/yyyy" maxlength="10" oninput="if(this.value.length===10)r0()" style="width:112px;text-align:center"><span style="color:var(--text-muted)">ถึง</span><input type="text" id="t0t" placeholder="dd/mm/yyyy" maxlength="10" oninput="if(this.value.length===10)r0()" style="width:112px;text-align:center">
     <button class="btn-today" onclick="setToday(0)">Today</button>
     <button class="btn-accum" onclick="cl0()">Accumulate</button>
     <button class="btn-ref" onclick="refresh()">↻ โหลดใหม่</button>
@@ -241,7 +241,7 @@
 <div class="tc" id="t1">
   <div class="fr">
     <span class="fl">ช่วงวันที่:</span>
-    <input type="date" id="t1f" onchange="r1()"><span style="color:var(--text-muted)">ถึง</span><input type="date" id="t1t" onchange="r1()">
+    <input type="text" id="t1f" placeholder="dd/mm/yyyy" maxlength="10" oninput="if(this.value.length===10)r1()" style="width:112px;text-align:center"><span style="color:var(--text-muted)">ถึง</span><input type="text" id="t1t" placeholder="dd/mm/yyyy" maxlength="10" oninput="if(this.value.length===10)r1()" style="width:112px;text-align:center">
     <button class="btn-today" onclick="setToday(1)">Today</button>
     <button class="btn-accum" onclick="cl1()">Accumulate</button>
     <span class="fl" style="margin-left:6px">Series:</span>
@@ -257,7 +257,7 @@
 <div class="tc" id="t2">
   <div class="fr">
     <span class="fl">ช่วงวันที่:</span>
-    <input type="date" id="t2f" onchange="r2()"><span style="color:var(--text-muted)">ถึง</span><input type="date" id="t2t" onchange="r2()">
+    <input type="text" id="t2f" placeholder="dd/mm/yyyy" maxlength="10" oninput="if(this.value.length===10)r2()" style="width:112px;text-align:center"><span style="color:var(--text-muted)">ถึง</span><input type="text" id="t2t" placeholder="dd/mm/yyyy" maxlength="10" oninput="if(this.value.length===10)r2()" style="width:112px;text-align:center">
     <button class="btn-today" onclick="setToday(2)">Today</button>
     <button class="btn-accum" onclick="cl2()">Accumulate</button>
     <span class="fl" style="margin-left:6px">Series:</span>
@@ -290,8 +290,9 @@ function ss(s){
 function nowD(){const n=new Date(),p=v=>String(v).padStart(2,'0');return `${p(n.getMonth()+1)}/${p(n.getDate())}/${n.getFullYear()}`;}
 function todayISO(){const n=new Date(),p=v=>String(v).padStart(2,'0');return `${n.getFullYear()}-${p(n.getMonth()+1)}-${p(n.getDate())}`;}
 function dispDate(d){if(!d)return'';const s=String(d).trim();if(/^\d{4}-\d{2}-\d{2}$/.test(s)){const[y,m,dd]=s.split('-');return `${dd}/${m}/${y}`;}if(/^\d{2}\/\d{2}\/\d{4}$/.test(s)){const[m,dd,y]=s.split('/');return `${dd}/${m}/${y}`;}return s;}
+function parseInputDate(v){if(!v)return'';const s=v.trim();if(/^\d{2}\/\d{2}\/\d{4}$/.test(s)){const[d,m,y]=s.split('/');return `${y}-${m}-${d}`;}if(/^\d{4}-\d{2}-\d{2}$/.test(s))return s;return'';}
 function setToday(tab){
-  const t=todayISO();
+  const t=dispDate(todayISO());
   if(tab===0){document.getElementById('t0f').value=t;document.getElementById('t0t').value=t;r0();}
   else if(tab===1){document.getElementById('t1f').value=t;document.getElementById('t1t').value=t;r1();}
   else if(tab===2){document.getElementById('t2f').value=t;document.getElementById('t2t').value=t;r2();}
@@ -421,13 +422,13 @@ function r0(){
     const s=new Set(allData.map(b=>b.series).filter(Boolean));
     SERIES=[...s];
   }
-  const from=document.getElementById('t0f').value,to=document.getElementById('t0t').value;
+  const from=parseInputDate(document.getElementById('t0f').value),to=parseInputDate(document.getElementById('t0t').value);
   const data=filterData(allData,from,to,'');
 
   // ── กราฟที่ 1: ยอดวันนี้ราย Series ──
   const today=nowD();
-  const todayISO=toISO(today);
-  const todayData=data.filter(b=>toISO(b.date?b.date.split(' ')[0]:b.date)===todayISO);
+  const _todayStr=toISO(today);
+  const todayData=data.filter(b=>toISO(b.date?b.date.split(' ')[0]:b.date)===_todayStr);
   const todayCounts=SERIES.map(s=>todayData.filter(b=>b.series===s).length);
   const todayTotal=todayCounts.reduce((a,b)=>a+b,0);
   document.getElementById('t0lbl_today').textContent='วันที่ '+dispDate(today)+' รวม '+todayTotal+' คัน';
@@ -507,7 +508,7 @@ function r0(){
 function cl0(){document.getElementById('t0f').value='';document.getElementById('t0t').value='';r0();}
 
 function r1(){
-  const from=document.getElementById('t1f').value,to=document.getElementById('t1t').value,ser=document.getElementById('t1s').value;
+  const from=parseInputDate(document.getElementById('t1f').value),to=parseInputDate(document.getElementById('t1t').value),ser=document.getElementById('t1s').value;
   const data=filterData(allData,from,to,ser);
   const map={};
   data.forEach(b=>{if(!map[b.dealer])map[b.dealer]={t:0,s:{}};map[b.dealer].t++;map[b.dealer].s[b.series]=(map[b.dealer].s[b.series]||0)+1;});
@@ -532,7 +533,7 @@ function r1(){
 function cl1(){document.getElementById('t1f').value='';document.getElementById('t1t').value='';document.getElementById('t1s').value='';r1();}
 
 function r2(){
-  const from=document.getElementById('t2f').value,to=document.getElementById('t2t').value,ser=document.getElementById('t2s').value;
+  const from=parseInputDate(document.getElementById('t2f').value),to=parseInputDate(document.getElementById('t2t').value),ser=document.getElementById('t2s').value;
   const data=filterData(allData,from,to,ser);
   const map={};
   data.forEach(b=>{const k=b.sc+'||'+b.dealer;if(!map[k])map[k]={sc:b.sc,dealer:b.dealer,t:0,s:{}};map[k].t++;map[k].s[b.series]=(map[k].s[b.series]||0)+1;});
@@ -580,8 +581,8 @@ async function refresh(){
       const dates=allData.map(b=>toISO(b.date)).filter(Boolean).sort();
       const firstDate=dates[0];
       const todayVal=todayISO();
-      ['t0f','t1f','t2f'].forEach(id=>{if(!document.getElementById(id).value)document.getElementById(id).value=firstDate;});
-      ['t0t','t1t','t2t'].forEach(id=>{if(!document.getElementById(id).value)document.getElementById(id).value=todayVal;});
+      ['t0f','t1f','t2f'].forEach(id=>{if(!document.getElementById(id).value)document.getElementById(id).value=dispDate(firstDate);});
+      ['t0t','t1t','t2t'].forEach(id=>{if(!document.getElementById(id).value)document.getElementById(id).value=dispDate(todayVal);});
     }
     renderKPI(); r0(); r1(); r2();
     const n=new Date();
