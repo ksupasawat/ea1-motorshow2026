@@ -282,7 +282,27 @@ function ss(s){
 }
 
 function nowD(){const n=new Date(),p=v=>String(v).padStart(2,'0');return `${p(n.getDate())}/${p(n.getMonth()+1)}/${n.getFullYear()}`;}
-function toISO(dd){if(!dd)return'';const dateOnly=dd.split(' ')[0];const[d,m,y]=dateOnly.split('/');return `${y}-${m.padStart(2,'0')}-${d.padStart(2,'0')}`;}
+function toISO(dd){
+  if(!dd)return'';
+  const dateOnly=String(dd).split(' ')[0].trim();
+  // ISO format: 2026-12-03
+  if(/^\d{4}-\d{2}-\d{2}$/.test(dateOnly))return dateOnly;
+  // dd/mm/yyyy or d/m/yyyy
+  if(dateOnly.includes('/')){
+    const parts=dateOnly.split('/');
+    if(parts.length===3){
+      // ถ้า part[2] เป็น 4 หลัก = year อยู่ท้าย (dd/mm/yyyy)
+      if(parts[2].length===4){
+        const[d,m,y]=parts;
+        return `${y}-${m.padStart(2,'0')}-${d.padStart(2,'0')}`;
+      }
+      // mm/dd/yyyy (US format)
+      const[m,d,y]=parts;
+      return `${y}-${m.padStart(2,'0')}-${d.padStart(2,'0')}`;
+    }
+  }
+  return dateOnly;
+}
 
 function filterData(data,fromISO,toISO2,series){
   return data.filter(b=>{
@@ -297,6 +317,7 @@ function filterData(data,fromISO,toISO2,series){
 function renderKPI(){
   document.getElementById('k0').textContent=allData.length;
   const _todayISO=toISO(nowD());
+  console.log('DEBUG today:',nowD(),'todayISO:',_todayISO,'sample dates:',allData.slice(0,3).map(b=>b.date),'sample toISO:',allData.slice(0,3).map(b=>toISO(b.date)));
   document.getElementById('k1').textContent=allData.filter(b=>toISO(b.date?b.date.split(' ')[0]:b.date)===_todayISO).length;
   const dm={};allData.forEach(b=>{dm[b.dealer]=(dm[b.dealer]||0)+1;});
   const ds=Object.entries(dm).sort((a,b)=>b[1]-a[1]);
