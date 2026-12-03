@@ -108,7 +108,13 @@
     color:#111;border-radius:8px;padding:7px 14px;font-size:12px;
     font-weight:600;font-family:'Kanit',sans-serif;cursor:pointer;margin-left:auto;
     transition:background .2s;}
-  .btn-ref:hover{background:rgba(0,90,68,.15);}
+  .btn-ref:hover{background:rgba(0,0,0,.08);}
+  .btn-today{background:#111;border:none;color:#fff;border-radius:8px;padding:7px 14px;
+    font-size:12px;font-weight:700;font-family:'Kanit',sans-serif;cursor:pointer;transition:background .2s;}
+  .btn-today:hover{background:#333;}
+  .btn-accum{background:#fff;border:1.5px solid #111;color:#111;border-radius:8px;padding:7px 14px;
+    font-size:12px;font-weight:700;font-family:'Kanit',sans-serif;cursor:pointer;transition:all .2s;}
+  .btn-accum:hover{background:#f2f2f2;}
 
   /* ── CHART CARD ── */
   .cc{background:var(--surface);border:1px solid var(--border);border-radius:14px;
@@ -211,9 +217,9 @@
 <div class="tc on" id="t0">
   <div class="fr">
     <span class="fl">ช่วงวันที่:</span>
-    <input type="date" id="t0f"><span style="color:var(--text-muted)">ถึง</span><input type="date" id="t0t">
-    <button class="btn-go" onclick="r0()">กรอง</button>
-    <button class="btn-cls" onclick="cl0()">รีเซ็ต</button>
+    <input type="date" id="t0f" onchange="r0()"><span style="color:var(--text-muted)">ถึง</span><input type="date" id="t0t" onchange="r0()">
+    <button class="btn-today" onclick="setToday(0)">Today</button>
+    <button class="btn-accum" onclick="cl0()">Accumulate</button>
     <button class="btn-ref" onclick="refresh()">↻ โหลดใหม่</button>
   </div>
   <div class="cc">
@@ -235,11 +241,11 @@
 <div class="tc" id="t1">
   <div class="fr">
     <span class="fl">ช่วงวันที่:</span>
-    <input type="date" id="t1f"><span style="color:var(--text-muted)">ถึง</span><input type="date" id="t1t">
+    <input type="date" id="t1f" onchange="r1()"><span style="color:var(--text-muted)">ถึง</span><input type="date" id="t1t" onchange="r1()">
+    <button class="btn-today" onclick="setToday(1)">Today</button>
+    <button class="btn-accum" onclick="cl1()">Accumulate</button>
     <span class="fl" style="margin-left:6px">Series:</span>
-    <select id="t1s"><option value="">All Series</option></select>
-    <button class="btn-go" onclick="r1()">กรอง</button>
-    <button class="btn-cls" onclick="cl1()">รีเซ็ต</button>
+    <select id="t1s" onchange="r1()"><option value="">All Series</option></select>
     <button class="btn-ref" onclick="refresh()">↻ โหลดใหม่</button>
   </div>
   <div class="tcard">
@@ -251,11 +257,11 @@
 <div class="tc" id="t2">
   <div class="fr">
     <span class="fl">ช่วงวันที่:</span>
-    <input type="date" id="t2f"><span style="color:var(--text-muted)">ถึง</span><input type="date" id="t2t">
+    <input type="date" id="t2f" onchange="r2()"><span style="color:var(--text-muted)">ถึง</span><input type="date" id="t2t" onchange="r2()">
+    <button class="btn-today" onclick="setToday(2)">Today</button>
+    <button class="btn-accum" onclick="cl2()">Accumulate</button>
     <span class="fl" style="margin-left:6px">Series:</span>
-    <select id="t2s"><option value="">All Series</option></select>
-    <button class="btn-go" onclick="r2()">กรอง</button>
-    <button class="btn-cls" onclick="cl2()">รีเซ็ต</button>
+    <select id="t2s" onchange="r2()"><option value="">All Series</option></select>
     <button class="btn-ref" onclick="refresh()">↻ โหลดใหม่</button>
   </div>
   <div class="tcard">
@@ -281,7 +287,15 @@ function ss(s){
   else{d.className='sdot err';t.textContent='Connection Error';}
 }
 
-function nowD(){const n=new Date(),p=v=>String(v).padStart(2,'0');return `${p(n.getDate())}/${p(n.getMonth()+1)}/${n.getFullYear()}`;}
+function nowD(){const n=new Date(),p=v=>String(v).padStart(2,'0');return `${p(n.getMonth()+1)}/${p(n.getDate())}/${n.getFullYear()}`;}
+function todayISO(){const n=new Date(),p=v=>String(v).padStart(2,'0');return `${n.getFullYear()}-${p(n.getMonth()+1)}-${p(n.getDate())}`;}
+function dispDate(d){if(!d)return'';const s=String(d).trim();if(/^\d{4}-\d{2}-\d{2}$/.test(s)){const[y,m,dd]=s.split('-');return `${dd}/${m}/${y}`;}if(/^\d{2}\/\d{2}\/\d{4}$/.test(s)){const[m,dd,y]=s.split('/');return `${dd}/${m}/${y}`;}return s;}
+function setToday(tab){
+  const t=todayISO();
+  if(tab===0){document.getElementById('t0f').value=t;document.getElementById('t0t').value=t;r0();}
+  else if(tab===1){document.getElementById('t1f').value=t;document.getElementById('t1t').value=t;r1();}
+  else if(tab===2){document.getElementById('t2f').value=t;document.getElementById('t2t').value=t;r2();}
+}
 function toISO(dd){
   if(!dd)return'';
   const dateOnly=String(dd).split(' ')[0].trim();
@@ -416,7 +430,7 @@ function r0(){
   const todayData=data.filter(b=>toISO(b.date?b.date.split(' ')[0]:b.date)===todayISO);
   const todayCounts=SERIES.map(s=>todayData.filter(b=>b.series===s).length);
   const todayTotal=todayCounts.reduce((a,b)=>a+b,0);
-  document.getElementById('t0lbl_today').textContent='วันที่ '+today+' รวม '+todayTotal+' คัน';
+  document.getElementById('t0lbl_today').textContent='วันที่ '+dispDate(today)+' รวม '+todayTotal+' คัน';
   const todayDatasets=SERIES.map((s,i)=>({
     label:s,
     data:[todayCounts[i]],
@@ -431,7 +445,7 @@ function r0(){
       const todayModelMap={};
     SERIES.forEach(s=>{todayModelMap[s]={};});
     todayData.forEach(b=>{const m=b.model||'—';todayModelMap[b.series][m]=(todayModelMap[b.series][m]||0)+1;});
-    ch0_today=makeBarChart('c0_today',['วันนี้ ('+today+')'],todayDatasets,ch0_today,todayModelMap);
+    ch0_today=makeBarChart('c0_today',['วันนี้ ('+dispDate(today)+')'],todayDatasets,ch0_today,todayModelMap);
     } else {
       if(ch0_today){ch0_today.destroy();ch0_today=null;}
       cwToday.innerHTML='<div class="no-data">ยังไม่มีข้อมูลวันนี้</div>';
@@ -442,7 +456,7 @@ function r0(){
   const accumMap={};
   SERIES.forEach(s=>{accumMap[s]=data.filter(b=>b.series===s).length;});
   const accumTotal=data.length;
-  document.getElementById('t0lbl').textContent=(from||to)?`ช่วงที่เลือก รวม ${accumTotal} คัน`:`ยอดสะสมทั้งหมด รวม ${accumTotal} คัน`;
+  document.getElementById('t0lbl').textContent=(from||to)?`${dispDate(from)}–${dispDate(to)} รวม ${accumTotal} คัน`:`ยอดสะสมทั้งหมด รวม ${accumTotal} คัน`;
   const accumDatasets=SERIES.map((s,i)=>({
     label:s,
     data:[accumMap[s]],
@@ -468,7 +482,7 @@ function r0(){
   const pieLabels=accumDatasets.map(d=>d.label);
   const pieValues=accumDatasets.map(d=>d.data[0]);
   const pieColors=accumDatasets.map(d=>d.backgroundColor);
-  document.getElementById('t0lbl_pie').textContent=(from||to)?`ช่วงที่เลือก`:`ยอดสะสมทั้งหมด`;
+  document.getElementById('t0lbl_pie').textContent=(from||to)?`${dispDate(from)}–${dispDate(to)}`:`ยอดสะสมทั้งหมด`;
   const pieCtx=document.getElementById('c0_pie');
   if(pieCtx){
     if(window._ch0_pie)window._ch0_pie.destroy();
@@ -499,7 +513,7 @@ function r1(){
   data.forEach(b=>{if(!map[b.dealer])map[b.dealer]={t:0,s:{}};map[b.dealer].t++;map[b.dealer].s[b.series]=(map[b.dealer].s[b.series]||0)+1;});
   const sorted=Object.entries(map).sort((a,b)=>b[1].t-a[1].t);
   const mx=sorted.length?sorted[0][1].t:1;
-  document.getElementById('t1cnt').textContent=`${sorted.length} Dealer | ${data.length} คัน`;
+  document.getElementById('t1cnt').textContent=`${sorted.length} Dealer | ${data.length} คัน`+((from||to)?` (${dispDate(from)}–${dispDate(to)})`:'');
   const sh=ser?[ser]:SERIES;
   const el=document.getElementById('t1tbl');
   if(!sorted.length){el.innerHTML='<div class="no-data">ไม่มีข้อมูลในช่วงที่เลือก</div>';return;}
@@ -524,7 +538,7 @@ function r2(){
   data.forEach(b=>{const k=b.sc+'||'+b.dealer;if(!map[k])map[k]={sc:b.sc,dealer:b.dealer,t:0,s:{}};map[k].t++;map[k].s[b.series]=(map[k].s[b.series]||0)+1;});
   const sorted=Object.values(map).sort((a,b)=>b.t-a.t);
   const mx=sorted.length?sorted[0].t:1;
-  document.getElementById('t2cnt').textContent=`${sorted.length} คน | ${data.length} คัน`;
+  document.getElementById('t2cnt').textContent=`${sorted.length} คน | ${data.length} คัน`+((from||to)?` (${dispDate(from)}–${dispDate(to)})`:'');
   const sh=ser?[ser]:SERIES;
   const el=document.getElementById('t2tbl');
   if(!sorted.length){el.innerHTML='<div class="no-data">ไม่มีข้อมูลในช่วงที่เลือก</div>';return;}
@@ -560,6 +574,14 @@ async function refresh(){
     if(json.masterdata&&json.masterdata.cars){
       SERIES=Object.keys(json.masterdata.cars);
       populateSeriesFilters();
+    }
+    // Set default date range: first date with data → today
+    if(allData.length){
+      const dates=allData.map(b=>toISO(b.date)).filter(Boolean).sort();
+      const firstDate=dates[0];
+      const todayVal=todayISO();
+      ['t0f','t1f','t2f'].forEach(id=>{if(!document.getElementById(id).value)document.getElementById(id).value=firstDate;});
+      ['t0t','t1t','t2t'].forEach(id=>{if(!document.getElementById(id).value)document.getElementById(id).value=todayVal;});
     }
     renderKPI(); r0(); r1(); r2();
     const n=new Date();
