@@ -300,12 +300,23 @@ function toISO(dd){
   const dateOnly=String(dd).split(' ')[0].trim();
   // ISO format: 2026-12-03
   if(/^\d{4}-\d{2}-\d{2}$/.test(dateOnly))return dateOnly;
-  // Google Sheets ส่งมาเป็น mm/dd/yyyy (US format)
   if(dateOnly.includes('/')){
     const parts=dateOnly.split('/');
     if(parts.length===3){
-      const[m,d,y]=parts;
-      return `${y}-${m.padStart(2,'0')}-${d.padStart(2,'0')}`;
+      const p0=parseInt(parts[0],10),p1=parseInt(parts[1],10);
+      // ถ้า part[0] > 12 แน่ใจว่าเป็น dd/mm/yyyy (เดือนมีได้สูงสุด 12)
+      // ถ้า part[1] > 12 แน่ใจว่าเป็น mm/dd/yyyy
+      // ถ้าไม่ชัด: GAS AVATR ส่งมาจาก sheet ที่เก็บ dd/mm/yyyy → ใช้ dd/mm/yyyy
+      if(p0>12){
+        // dd/mm/yyyy
+        const[d,m,y]=parts;return `${y.padStart(4,'0')}-${m.padStart(2,'0')}-${d.padStart(2,'0')}`;
+      } else if(p1>12){
+        // mm/dd/yyyy
+        const[m,d,y]=parts;return `${y.padStart(4,'0')}-${m.padStart(2,'0')}-${d.padStart(2,'0')}`;
+      } else {
+        // ambiguous: default dd/mm/yyyy (ตรงกับ sheet ของ AVATR)
+        const[d,m,y]=parts;return `${y.padStart(4,'0')}-${m.padStart(2,'0')}-${d.padStart(2,'0')}`;
+      }
     }
   }
   return dateOnly;
