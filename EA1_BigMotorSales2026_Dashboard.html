@@ -267,7 +267,7 @@
 
 <script>
 Chart.register(ChartDataLabels);
-const GAS_URL = 'https://script.google.com/macros/s/AKfycbyF3XoP3b7ZSh1DJ_qil5KGZV0o6ia1fuCPTx93CUX8QjI8JvYFv42Ol2aDC4KgJTOTTg/exec';
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbxGJy7CBos7fro-pM8AluMZuXepZmCBLh28h-O-_GCdU2cGuBj_7qX27H-cM4G1ulSG0Q/exec';
 let allData=[],SERIES=Object.keys({"NEVO Q05": ["Q05 MAX", "Q05 Ultra"], "S05": ["S05 BEV", "S05 REEV", "S05 Long Range"], "S07": ["NEW S07", "S07 เดิม", "S07 L"], "L07": ["L07", "L07 S"], "LUMIN": ["LUMIN DC"], "E07": ["E07"], "Hunter": ["Hunter"], "Other": ["Other"]}),ch0=null,ch0_today=null;
 const COLORS=['#2196F3','#FF5722','#9C27B0','#FF9800','#00BCD4','#E91E63','#4CAF50','#795548'];
 
@@ -281,22 +281,16 @@ function ss(s){
   else{d.className='sdot err';t.textContent='เชื่อมต่อไม่ได้';}
 }
 
-function nowD(){const n=new Date(),p=v=>String(v).padStart(2,'0');return `${p(n.getDate())}/${p(n.getMonth()+1)}/${n.getFullYear()}`;}
+function nowD(){const n=new Date(),p=v=>String(v).padStart(2,'0');return `${p(n.getMonth()+1)}/${p(n.getDate())}/${n.getFullYear()}`;}
 function toISO(dd){
   if(!dd)return'';
   const dateOnly=String(dd).split(' ')[0].trim();
   // ISO format: 2026-12-03
   if(/^\d{4}-\d{2}-\d{2}$/.test(dateOnly))return dateOnly;
-  // dd/mm/yyyy or d/m/yyyy
+  // Google Sheets ส่งมาเป็น mm/dd/yyyy (US format)
   if(dateOnly.includes('/')){
     const parts=dateOnly.split('/');
     if(parts.length===3){
-      // ถ้า part[2] เป็น 4 หลัก = year อยู่ท้าย (dd/mm/yyyy)
-      if(parts[2].length===4){
-        const[d,m,y]=parts;
-        return `${y}-${m.padStart(2,'0')}-${d.padStart(2,'0')}`;
-      }
-      // mm/dd/yyyy (US format)
       const[m,d,y]=parts;
       return `${y}-${m.padStart(2,'0')}-${d.padStart(2,'0')}`;
     }
