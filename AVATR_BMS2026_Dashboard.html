@@ -95,6 +95,7 @@
   .fr input,.fr select{background:var(--surface2);border:1px solid var(--border);
     border-radius:8px;padding:7px 11px;color:var(--text);font-family:'Sarabun',sans-serif;
     font-size:13px;cursor:pointer;transition:border-color .2s;}
+  .fr input[type="date"]{color-scheme:dark;min-width:130px;}
   .fr input:focus,.fr select:focus{outline:none;border-color:#fff;}
   .fr select option{background:#1e1e1e;color:var(--text);}
   .btn-go{background:#fff;color:#111;border:none;border-radius:8px;
@@ -217,7 +218,7 @@
 <div class="tc on" id="t0">
   <div class="fr">
     <span class="fl">ช่วงวันที่:</span>
-    <input type="text" id="t0f" placeholder="dd/mm/yyyy" maxlength="10" oninput="if(this.value.length===10)r0()" style="width:112px;text-align:center"><span style="color:var(--text-muted)">ถึง</span><input type="text" id="t0t" placeholder="dd/mm/yyyy" maxlength="10" oninput="if(this.value.length===10)r0()" style="width:112px;text-align:center">
+    <input type="date" id="t0f" onchange="r0()"><span style="color:var(--text-muted)">ถึง</span><input type="date" id="t0t" onchange="r0()">
     <button class="btn-today" onclick="setToday(0)">Today</button>
     <button class="btn-accum" onclick="cl0()">Accumulate</button>
     <button class="btn-ref" onclick="refresh()">↻ โหลดใหม่</button>
@@ -237,7 +238,7 @@
 <div class="tc" id="t1">
   <div class="fr">
     <span class="fl">ช่วงวันที่:</span>
-    <input type="text" id="t1f" placeholder="dd/mm/yyyy" maxlength="10" oninput="if(this.value.length===10)r1()" style="width:112px;text-align:center"><span style="color:var(--text-muted)">ถึง</span><input type="text" id="t1t" placeholder="dd/mm/yyyy" maxlength="10" oninput="if(this.value.length===10)r1()" style="width:112px;text-align:center">
+    <input type="date" id="t1f" onchange="r1()"><span style="color:var(--text-muted)">ถึง</span><input type="date" id="t1t" onchange="r1()">
     <button class="btn-today" onclick="setToday(1)">Today</button>
     <button class="btn-accum" onclick="cl1()">Accumulate</button>
     <span class="fl" style="margin-left:6px">Series:</span>
@@ -253,7 +254,7 @@
 <div class="tc" id="t2">
   <div class="fr">
     <span class="fl">ช่วงวันที่:</span>
-    <input type="text" id="t2f" placeholder="dd/mm/yyyy" maxlength="10" oninput="if(this.value.length===10)r2()" style="width:112px;text-align:center"><span style="color:var(--text-muted)">ถึง</span><input type="text" id="t2t" placeholder="dd/mm/yyyy" maxlength="10" oninput="if(this.value.length===10)r2()" style="width:112px;text-align:center">
+    <input type="date" id="t2f" onchange="r2()"><span style="color:var(--text-muted)">ถึง</span><input type="date" id="t2t" onchange="r2()">
     <button class="btn-today" onclick="setToday(2)">Today</button>
     <button class="btn-accum" onclick="cl2()">Accumulate</button>
     <span class="fl" style="margin-left:6px">Series:</span>
@@ -287,10 +288,10 @@ function nowD(){const n=new Date(),p=v=>String(v).padStart(2,'0');return `${p(n.
 function todayISO(){const n=new Date(),p=v=>String(v).padStart(2,'0');return `${n.getFullYear()}-${p(n.getMonth()+1)}-${p(n.getDate())}`;}
 // แปลง yyyy-mm-dd หรือ mm/dd/yyyy → dd/mm/yyyy สำหรับแสดงผล
 function dispDate(d){if(!d)return'';const s=String(d).trim();if(/^\d{4}-\d{2}-\d{2}$/.test(s)){const[y,m,dd]=s.split('-');return `${dd}/${m}/${y}`;}if(/^\d{2}\/\d{2}\/\d{4}$/.test(s)){const[m,dd,y]=s.split('/');return `${dd}/${m}/${y}`;}return s;}
-// แปลง input ค่า dd/mm/yyyy → ISO yyyy-mm-dd (ใช้ส่ง filterData)
-function parseInputDate(v){if(!v)return'';const s=v.trim();if(/^\d{2}\/\d{2}\/\d{4}$/.test(s)){const[d,m,y]=s.split('/');return `${y}-${m}-${d}`;}if(/^\d{4}-\d{2}-\d{2}$/.test(s))return s;return'';}
+// input[type=date] ส่งค่า yyyy-mm-dd โดยตรง ไม่ต้องแปลง
+function parseInputDate(v){if(!v)return'';const s=v.trim();if(/^\d{4}-\d{2}-\d{2}$/.test(s))return s;if(/^\d{2}\/\d{2}\/\d{4}$/.test(s)){const[d,m,y]=s.split('/');return `${y}-${m}-${d}`;}return'';}
 function setToday(tab){
-  const t=dispDate(todayISO());
+  const t=todayISO(); // yyyy-mm-dd for input[type=date]
   if(tab===0){document.getElementById('t0f').value=t;document.getElementById('t0t').value=t;r0();}
   else if(tab===1){document.getElementById('t1f').value=t;document.getElementById('t1t').value=t;r1();}
   else if(tab===2){document.getElementById('t2f').value=t;document.getElementById('t2t').value=t;r2();}
@@ -489,6 +490,7 @@ function r0(){
   }
 }
 function cl0(){document.getElementById('t0f').value='';document.getElementById('t0t').value='';r0();}
+// cl1, cl2 also clear and re-render
 
 function r1(){
   const from=parseInputDate(document.getElementById('t1f').value),to=parseInputDate(document.getElementById('t1t').value),ser=document.getElementById('t1s').value;
@@ -564,10 +566,11 @@ async function refresh(){
     // Set default date range: first date with data → today
     if(allData.length){
       const dates=allData.map(b=>toISO(b.date)).filter(Boolean).sort();
-      const firstDate=dates[0];
-      const todayVal=todayISO();
-      ['t0f','t1f','t2f'].forEach(id=>{if(!document.getElementById(id).value)document.getElementById(id).value=dispDate(firstDate);});
-      ['t0t','t1t','t2t'].forEach(id=>{if(!document.getElementById(id).value)document.getElementById(id).value=dispDate(todayVal);});
+      const firstDate=dates[0]; // yyyy-mm-dd
+      const todayVal=todayISO(); // yyyy-mm-dd
+      // input[type=date] รับ yyyy-mm-dd โดยตรง
+      ['t0f','t1f','t2f'].forEach(id=>{if(!document.getElementById(id).value)document.getElementById(id).value=firstDate;});
+      ['t0t','t1t','t2t'].forEach(id=>{if(!document.getElementById(id).value)document.getElementById(id).value=todayVal;});
     }
     renderKPI(); r0(); r1(); r2();
     const n=new Date();
