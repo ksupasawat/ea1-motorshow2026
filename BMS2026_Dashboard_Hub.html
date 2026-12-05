@@ -422,7 +422,7 @@ function openDash(brand) {
   document.getElementById('iframeLoading').classList.remove('hidden');
 
   // load iframe
-  document.getElementById('dashIframe').src = URLS[brand];
+  document.getElementById('dashIframe').src = URLS[brand] + '?v=' + Date.now(); // กัน cache: โหลดไฟล์ล่าสุดเสมอ
 
   // update browser title
   const names = {avatr:'AVATR', deepal:'DEEPAL'};
