@@ -224,11 +224,11 @@
     <button class="btn-ref" onclick="refresh()">↻ โหลดใหม่</button>
   </div>
   <div class="cc">
-    <div class="cc-title"><span>ยอดจองราย Series</span><span class="cc-sub" id="t0lbl"></span></div>
+    <div class="cc-title"><span>ยอดจองราย Series <span class="cc-sub">· คลิกที่แท่งเพื่อดูราย Model</span></span><span class="cc-sub" id="t0lbl"></span></div>
     <div class="cw"><canvas id="c0"></canvas></div>
   </div>
   <div class="cc">
-    <div class="cc-title"><span>สัดส่วนยอดจอง ราย Series</span><span class="cc-sub" id="t0lbl_pie"></span></div>
+    <div class="cc-title"><span>สัดส่วนยอดจอง ราย Series <span class="cc-sub">· คลิกที่ชิ้นกราฟเพื่อดูราย Model</span></span><span class="cc-sub" id="t0lbl_pie"></span></div>
     <div style="position:relative;height:320px;display:flex;align-items:center;justify-content:center">
       <canvas id="c0_pie" style="max-height:320px"></canvas>
     </div>
@@ -322,6 +322,11 @@ function filterData(data,fromISO,toISO2,series){
   });
 }
 
+// หา Model จาก field ที่อาจชื่อต่างกัน
+function getModel(b){return String(b.model||b.Model||b.subModel||b.sub_model||b.variant||b['รุ่น']||b['Model']||'').trim()||'ไม่ระบุ Model';}
+// นับยอดราย Model แยกตาม Series
+function buildModelMap(data){const mm={};data.forEach(b=>{const s=b.series||'ไม่ระบุ';if(!mm[s])mm[s]={};const m=getModel(b);mm[s][m]=(mm[s][m]||0)+1;});return mm;}
+
 function renderKPI(){
   document.getElementById('k0').textContent=allData.length;
   const _todayISO=todayISO();
@@ -401,7 +406,7 @@ function showModelModal(series,models){
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
       <div>
         <div style="font-family:'Kanit',sans-serif;font-size:20px;font-weight:700;color:${color}">Series ${series}</div>
-        <div style="font-size:13px;color:#888;margin-top:2px">ยอดจองราย Model — รวม ${total} คัน</div>
+        <div style="font-size:13px;color:#888;margin-top:2px">ยอดจองราย Model — รวม ${total} คัน · ${window._drillRange||''}</div>
       </div>
       <button onclick="document.getElementById('modelModal').remove()" style="background:#f0f4f1;border:none;width:34px;height:34px;border-radius:50%;font-size:20px;cursor:pointer;color:#555">×</button>
     </div>
@@ -431,6 +436,8 @@ function r0(){
   const accumMap={};
   SERIES.forEach(s=>{accumMap[s]=data.filter(b=>b.series===s).length;});
   const accumTotal=data.length;
+  const modelMap=buildModelMap(data);
+  window._drillRange=(from||to)?`${dispDate(from)} – ${dispDate(to)}`:'ยอดสะสมทั้งหมด';
   document.getElementById('t0lbl').textContent=(from||to)?`${dispDate(from)}–${dispDate(to)} รวม ${accumTotal} คัน`:`ยอดสะสมทั้งหมด รวม ${accumTotal} คัน`;
   const accumDatasets=SERIES.map((s,i)=>({
     label:s,
@@ -443,10 +450,7 @@ function r0(){
   if(cw2){
     if(accumDatasets.length){
       if(!cw2.querySelector('canvas')){cw2.innerHTML='<canvas id="c0"></canvas>';}
-      const accumModelMap={};
-      SERIES.forEach(s=>{accumModelMap[s]={};});
-      data.forEach(b=>{const m=b.model||'—';accumModelMap[b.series][m]=(accumModelMap[b.series][m]||0)+1;});
-      ch0=makeBarChart('c0',['ยอดสะสม'],accumDatasets,ch0,accumModelMap);
+      ch0=makeBarChart('c0',['ยอดสะสม'],accumDatasets,ch0,modelMap);
     } else {
       if(ch0){ch0.destroy();ch0=null;}
       cw2.innerHTML='<div class="no-data">ไม่มีข้อมูลในช่วงที่เลือก</div>';
@@ -465,9 +469,11 @@ function r0(){
       window._ch0_pie=new Chart(pieCtx,{type:'doughnut',
         data:{labels:pieLabels,datasets:[{data:pieValues,backgroundColor:pieColors,borderColor:'#fff',borderWidth:3,hoverOffset:8}]},
         options:{responsive:true,maintainAspectRatio:false,
+          onClick:(_,els)=>{if(!els.length)return;const s=pieLabels[els[0].index];if(modelMap[s])showModelModal(s,modelMap[s]);},
+          onHover:(e,els)=>{e.native.target.style.cursor=els.length?'pointer':'default';},
           plugins:{
             legend:{position:'right',labels:{color:'#1a2e24',font:{family:'Sarabun',size:14},padding:16,usePointStyle:true}},
-            tooltip:{callbacks:{label:(i)=>` ${i.label}: ${i.parsed} คัน (${Math.round(i.parsed/accumTotal*100)}%)`}},
+            tooltip:{callbacks:{label:(i)=>` ${i.label}: ${i.parsed} คัน (${Math.round(i.parsed/accumTotal*100)}%)`,footer:()=>'คลิกเพื่อดูราย Model'}},
             datalabels:{display:true,color:'#fff',font:{family:'Sarabun',size:13,weight:'bold'},
               formatter:(v,c)=>{const pct=Math.round(v/accumTotal*100);return pct>=5?pct+'%':'';}
             }
