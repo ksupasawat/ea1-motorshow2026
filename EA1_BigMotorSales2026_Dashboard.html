@@ -148,7 +148,8 @@
   table.daily thead th{position:relative;}
   table.daily td.z{color:var(--text-light);}
   table.daily td.tot,table.daily th.tot{font-weight:700;border-left:2px solid var(--border2);}
-  table.daily tr.sum td{font-weight:700;border-top:2px solid var(--border2);background:var(--surface2);}
+  tr.sum td{font-weight:700;border-bottom:2px solid var(--border2);background:var(--surface2);}
+  tbody tr.sum:hover{background:var(--surface2);}
   table.daily tr.sum td:first-child{background:var(--surface2);}
   table.daily .today{outline:1px dashed var(--text-muted);outline-offset:-3px;}
   table.daily .dow{display:block;font-size:10px;font-weight:400;opacity:.75;text-transform:none;}
@@ -221,10 +222,10 @@
 
 <div class="tw">
   <div class="tabs">
-    <button class="tb on" onclick="sw(0)">📊 ยอดจองราย Series</button>
-    <button class="tb" onclick="sw(1)">🏢 ราย Dealer</button>
-    <button class="tb" onclick="sw(2)">👤 ราย พนักงานขาย</button>
-    <button class="tb" onclick="sw(3)">📅 ราย Dealer รายวัน</button>
+    <button class="tb on" data-i="0" onclick="sw(0)">📊 ยอดจองราย Series</button>
+    <button class="tb" data-i="1" onclick="sw(1)">🏢 ราย Dealer</button>
+    <button class="tb" data-i="3" onclick="sw(3)">📅 ราย Dealer รายวัน</button>
+    <button class="tb" data-i="2" onclick="sw(2)">👤 ราย พนักงานขาย</button>
   </div>
 </div>
 
@@ -264,21 +265,6 @@
   </div>
 </div>
 
-<div class="tc" id="t2">
-  <div class="fr">
-    <span class="fl">ช่วงวันที่:</span>
-    <input type="date" id="t2f" onchange="r2()"><span style="color:var(--text-muted)">ถึง</span><input type="date" id="t2t" onchange="r2()">
-    <button class="btn-today" onclick="setToday(2)">Today</button>
-    <button class="btn-accum" onclick="cl2()">Accumulate</button>
-    <span class="fl" style="margin-left:6px">Series:</span>
-    <select id="t2s" onchange="r2()"><option value="">All Series</option></select>
-    <button class="btn-ref" onclick="refresh()">↻ โหลดใหม่</button>
-  </div>
-  <div class="tcard">
-    <div class="th-row"><span>ยอดจองราย พนักงานขาย</span><span class="cc-sub" id="t2cnt"></span></div>
-    <div id="t2tbl"></div>
-  </div>
-</div>
 <div class="tc" id="t3">
   <div class="fr">
     <span class="fl">ช่วงวันที่:</span>
@@ -292,6 +278,21 @@
   <div class="tcard">
     <div class="th-row"><span>ยอดจองราย Dealer รายวัน</span><span class="cc-sub" id="t3cnt"></span></div>
     <div id="t3tbl" class="dscroll"></div>
+  </div>
+</div>
+<div class="tc" id="t2">
+  <div class="fr">
+    <span class="fl">ช่วงวันที่:</span>
+    <input type="date" id="t2f" onchange="r2()"><span style="color:var(--text-muted)">ถึง</span><input type="date" id="t2t" onchange="r2()">
+    <button class="btn-today" onclick="setToday(2)">Today</button>
+    <button class="btn-accum" onclick="cl2()">Accumulate</button>
+    <span class="fl" style="margin-left:6px">Series:</span>
+    <select id="t2s" onchange="r2()"><option value="">All Series</option></select>
+    <button class="btn-ref" onclick="refresh()">↻ โหลดใหม่</button>
+  </div>
+  <div class="tcard">
+    <div class="th-row"><span>ยอดจองราย พนักงานขาย</span><span class="cc-sub" id="t2cnt"></span></div>
+    <div id="t2tbl"></div>
   </div>
 </div>
 <div class="last-upd" id="lastUpd"></div>
@@ -528,6 +529,8 @@ function r1(){
   const el=document.getElementById('t1tbl');
   if(!sorted.length){el.innerHTML='<div class="no-data">ไม่มีข้อมูลในช่วงที่เลือก</div>';return;}
   let html=`<table><thead><tr><th>#</th><th>Dealer</th>${sh.map(s=>`<th>${s}</th>`).join('')}<th>รวม</th></tr></thead><tbody>`;
+  const serTot={};data.forEach(b=>{serTot[b.series]=(serTot[b.series]||0)+1;});
+  html+=`<tr class="sum"><td></td><td>รวมทุก Dealer</td>${sh.map(s=>`<td style="text-align:center;font-size:15px">${serTot[s]||'—'}</td>`).join('')}<td><div class="tv">${data.length}</div></td></tr>`;
   sorted.forEach(([dl,v],i)=>{
     const rc=i===0?'r1':i===1?'r2':i===2?'r3':'';
     const pct=Math.round((v.t/mx)*100);
@@ -591,19 +594,19 @@ function r3(){
   let html=`<table class="daily"><thead><tr><th>Dealer</th>`+
     days.map(d=>{const[y,m,dd]=d.split('-');return `<th class="${d===tdy?'today':''}">${dd}/${m}<span class="dow">${DOW[new Date(d+'T00:00:00').getDay()]}</span></th>`;}).join('')+
     `<th class="tot">รวม</th></tr></thead><tbody>`;
+  html+=`<tr class="sum"><td>รวมรายวัน</td>`+days.map(d=>cell(dayTot[d],d===tdy?'today':'')).join('')+`<td class="tot">${grand}</td></tr>`;
   sorted.forEach(([dl,v])=>{
     const sn=dl.replace(/DEEPAL_|Deepal_/g,'').replaceAll('_',' ');
     html+=`<tr><td><div style="font-weight:600">${sn}</div><div style="font-size:11px;color:var(--text-muted)">${dl}</div></td>`+
       days.map(d=>cell(v.d[d],d===tdy?'today':'')).join('')+`<td class="tot">${v.t}</td></tr>`;
   });
-  html+=`<tr class="sum"><td>รวมรายวัน</td>`+days.map(d=>cell(dayTot[d],d===tdy?'today':'')).join('')+`<td class="tot">${grand}</td></tr>`;
   el.innerHTML=html+'</tbody></table>';
 }
 function cl3(){document.getElementById('t3f').value='';document.getElementById('t3t').value='';document.getElementById('t3s').value='';r3();}
 
 function sw(idx){
-  document.querySelectorAll('.tb').forEach((b,i)=>b.classList.toggle('on',i===idx));
-  document.querySelectorAll('.tc').forEach((c,i)=>c.classList.toggle('on',i===idx));
+  document.querySelectorAll('.tb').forEach(b=>b.classList.toggle('on',+b.dataset.i===idx));
+  document.querySelectorAll('.tc').forEach(c=>c.classList.toggle('on',c.id==='t'+idx));
   if(idx===0)r0();else if(idx===1)r1();else if(idx===2)r2();else r3();
 }
 
