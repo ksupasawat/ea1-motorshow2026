@@ -140,6 +140,18 @@
   tbody tr:last-child{border-bottom:none;}
   tbody tr:hover{background:var(--surface3);}
   tbody td{padding:12px 16px;font-size:14px;}
+  /* ── ตารางรายวัน ── */
+  .dscroll{overflow-x:auto;}
+  table.daily th,table.daily td{text-align:center;padding:10px 12px;white-space:nowrap;}
+  table.daily th:first-child,table.daily td:first-child{text-align:left;position:sticky;left:0;z-index:1;background:var(--surface);min-width:190px;}
+  table.daily thead th:first-child{background:inherit;}
+  table.daily thead th{position:relative;}
+  table.daily td.z{color:var(--text-light);}
+  table.daily td.tot,table.daily th.tot{font-weight:700;border-left:2px solid var(--border2);}
+  table.daily tr.sum td{font-weight:700;border-top:2px solid var(--border2);background:var(--surface2);}
+  table.daily tr.sum td:first-child{background:var(--surface2);}
+  table.daily .today{outline:1px dashed var(--text-muted);outline-offset:-3px;}
+  table.daily .dow{display:block;font-size:10px;font-weight:400;opacity:.75;text-transform:none;}
   .rb{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;
     border-radius:50%;font-weight:700;font-size:11px;background:var(--surface3);color:var(--text-muted);}
   .rb.r1{background:var(--goldbg);color:var(--gold);border:1px solid #6a4a00;}
@@ -212,6 +224,7 @@
     <button class="tb on" onclick="sw(0)">📊 ยอดจองราย Series</button>
     <button class="tb" onclick="sw(1)">🏢 ราย Dealer</button>
     <button class="tb" onclick="sw(2)">👤 ราย พนักงานขาย</button>
+    <button class="tb" onclick="sw(3)">📅 ราย Dealer รายวัน</button>
   </div>
 </div>
 
@@ -266,6 +279,21 @@
     <div id="t2tbl"></div>
   </div>
 </div>
+<div class="tc" id="t3">
+  <div class="fr">
+    <span class="fl">ช่วงวันที่:</span>
+    <input type="date" id="t3f" onchange="r3()"><span style="color:var(--text-muted)">ถึง</span><input type="date" id="t3t" onchange="r3()">
+    <button class="btn-today" onclick="setToday(3)">Today</button>
+    <button class="btn-accum" onclick="cl3()">Accumulate</button>
+    <span class="fl" style="margin-left:6px">Series:</span>
+    <select id="t3s" onchange="r3()"><option value="">All Series</option></select>
+    <button class="btn-ref" onclick="refresh()">↻ โหลดใหม่</button>
+  </div>
+  <div class="tcard">
+    <div class="th-row"><span>ยอดจองราย Dealer รายวัน</span><span class="cc-sub" id="t3cnt"></span></div>
+    <div id="t3tbl" class="dscroll"></div>
+  </div>
+</div>
 <div class="last-upd" id="lastUpd"></div>
 
 <script>
@@ -295,6 +323,7 @@ function setToday(tab){
   if(tab===0){document.getElementById('t0f').value=t;document.getElementById('t0t').value=t;r0();}
   else if(tab===1){document.getElementById('t1f').value=t;document.getElementById('t1t').value=t;r1();}
   else if(tab===2){document.getElementById('t2f').value=t;document.getElementById('t2t').value=t;r2();}
+  else if(tab===3){document.getElementById('t3f').value=t;document.getElementById('t3t').value=t;r3();}
 }
 function toISO(dd){
   if(!dd)return'';
@@ -355,7 +384,7 @@ function renderKPI(){
 }
 
 function populateSeriesFilters(){
-  ['t1s','t2s'].forEach(id=>{
+  ['t1s','t2s','t3s'].forEach(id=>{
     const sel=document.getElementById(id);
     const cur=sel.value;
     sel.innerHTML='<option value="">All Series</option>';
@@ -549,10 +578,46 @@ function r2(){
 }
 function cl2(){document.getElementById('t2f').value='';document.getElementById('t2t').value='';document.getElementById('t2s').value='';r2();}
 
+// ── ราย Dealer รายวัน ──
+function r3(){
+  const from=parseInputDate(document.getElementById('t3f').value),to=parseInputDate(document.getElementById('t3t').value),ser=document.getElementById('t3s').value;
+  const data=filterData(allData,from,to,ser);
+  const el=document.getElementById('t3tbl');
+  // รายการวันที่ (เรียงทุกวันในช่วง ถ้าไม่ได้เลือกช่วงใช้เฉพาะวันที่มีข้อมูล)
+  const withData=[...new Set(data.map(b=>toISO(b.date)).filter(Boolean))].sort();
+  let days=[];
+  const a=from||withData[0],z=to||withData[withData.length-1];
+  if(a&&z&&a<=z){
+    const d=new Date(a+'T00:00:00'),end=new Date(z+'T00:00:00'),p=v=>String(v).padStart(2,'0');
+    while(d<=end&&days.length<400){days.push(`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`);d.setDate(d.getDate()+1);}
+  }
+  if(!days.length)days=withData;
+  const map={},dayTot={};days.forEach(d=>dayTot[d]=0);
+  data.forEach(b=>{const d=toISO(b.date);if(!(d in dayTot))return;
+    if(!map[b.dealer])map[b.dealer]={t:0,d:{}};map[b.dealer].t++;map[b.dealer].d[d]=(map[b.dealer].d[d]||0)+1;dayTot[d]++;});
+  const sorted=Object.entries(map).sort((x,y)=>y[1].t-x[1].t);
+  const grand=sorted.reduce((s,[,v])=>s+v.t,0);
+  document.getElementById('t3cnt').textContent=`${sorted.length} Dealer | ${days.length} วัน | ${grand} คัน`+((from||to)?` (${dispDate(from)}–${dispDate(to)})`:'');
+  if(!sorted.length){el.innerHTML='<div class="no-data">ไม่มีข้อมูลในช่วงที่เลือก</div>';return;}
+  const tdy=todayISO(),DOW=['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];
+  const cell=(v,cls='')=>`<td class="${cls}${v?'':' z'}">${v||'–'}</td>`;
+  let html=`<table class="daily"><thead><tr><th>Dealer</th>`+
+    days.map(d=>{const[y,m,dd]=d.split('-');return `<th class="${d===tdy?'today':''}">${dd}/${m}<span class="dow">${DOW[new Date(d+'T00:00:00').getDay()]}</span></th>`;}).join('')+
+    `<th class="tot">รวม</th></tr></thead><tbody>`;
+  sorted.forEach(([dl,v])=>{
+    const sn=dl.replace(/AVATR_|Avatr_/g,'').replaceAll('_',' ');
+    html+=`<tr><td><div style="font-weight:600">${sn}</div><div style="font-size:11px;color:var(--text-muted)">${dl}</div></td>`+
+      days.map(d=>cell(v.d[d],d===tdy?'today':'')).join('')+`<td class="tot">${v.t}</td></tr>`;
+  });
+  html+=`<tr class="sum"><td>รวมรายวัน</td>`+days.map(d=>cell(dayTot[d],d===tdy?'today':'')).join('')+`<td class="tot">${grand}</td></tr>`;
+  el.innerHTML=html+'</tbody></table>';
+}
+function cl3(){document.getElementById('t3f').value='';document.getElementById('t3t').value='';document.getElementById('t3s').value='';r3();}
+
 function sw(idx){
   document.querySelectorAll('.tb').forEach((b,i)=>b.classList.toggle('on',i===idx));
   document.querySelectorAll('.tc').forEach((c,i)=>c.classList.toggle('on',i===idx));
-  if(idx===0)r0();else if(idx===1)r1();else r2();
+  if(idx===0)r0();else if(idx===1)r1();else if(idx===2)r2();else r3();
 }
 
 let _failCount=0;
@@ -575,10 +640,10 @@ async function refresh(){
       const firstDate=dates[0]; // yyyy-mm-dd
       const todayVal=todayISO(); // yyyy-mm-dd
       // input[type=date] รับ yyyy-mm-dd โดยตรง
-      ['t0f','t1f','t2f'].forEach(id=>{if(!document.getElementById(id).value)document.getElementById(id).value=firstDate;});
-      ['t0t','t1t','t2t'].forEach(id=>{if(!document.getElementById(id).value)document.getElementById(id).value=todayVal;});
+      ['t0f','t1f','t2f','t3f'].forEach(id=>{if(!document.getElementById(id).value)document.getElementById(id).value=firstDate;});
+      ['t0t','t1t','t2t','t3t'].forEach(id=>{if(!document.getElementById(id).value)document.getElementById(id).value=todayVal;});
     }
-    renderKPI(); r0(); r1(); r2();
+    renderKPI(); r0(); r1(); r2(); r3();
     const n=new Date();
     document.getElementById('lastUpd').textContent=
       `อัปเดตล่าสุด: ${n.getHours().toString().padStart(2,'0')}:${n.getMinutes().toString().padStart(2,'0')}:${n.getSeconds().toString().padStart(2,'0')} น. (auto-refresh ทุก 5 นาที)`;
